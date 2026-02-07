@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Daily Task Tracker</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f6f7f9;
+      padding: 40px;
+      max-width: 520px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .date {
+      text-align: center;
+      margin-bottom: 20px;
+      opacity: 0.7;
+    }
+
+    form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: white;
+      margin-bottom: 8px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      border-radius: 4px;
+    }
+
+    li.completed span {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Daily Tasks</h1>
+  <div class="date" id="today"></div>
+
+  <form id="task-form">
+    <input id="task-input" type="text" placeholder="Add a daily task..." required />
+    <button>Add</button>
+  </form>
+
+  <ul id="task-list"></ul>
+
+  <script>
+    const todayKey = new Date().toISOString().slice(0, 10);
+    document.getElementById("today").textContent = todayKey;
+
+    const taskForm = document.getElementById("task-form");
+    const taskInput = document.getElementById("task-input");
+    const taskList = document.getElementById("task-list");
+
+    let dailyTasks = JSON.parse(localStorage.getItem("dailyTasks")) || [];
+    let completion = JSON.parse(localStorage.getItem("completion")) || {};
+
+    if (!completion[todayKey]) {
+      completion[todayKey] = {};
+    }
+
+    function save() {
+      localStorage.setItem("dailyTasks", JSON.stringify(dailyTasks));
+      localStorage.setItem("completion", JSON.stringify(completion));
+    }
+
+   function render() {
+  taskList.innerHTML = "";
+
+  dailyTasks.forEach(task => {
+    const li = document.createElement("li");
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = !!completion[todayKey][task];
+
+    checkbox.addEventListener("change", () => {
+      completion[todayKey][task] = checkbox.checked;
+      save();
+      render();
+    });
+
+    const span = document.createElement("span");
+    span.textContent = task;
+    span.style.margin = "0 8px";
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.textContent = "❌";
+    deleteBtn.style.marginLeft = "auto";
+
+    deleteBtn.addEventListener("click", () => {
+      // remove task from daily list
+      dailyTasks = dailyTasks.filter(t => t !== task);
+
+      // remove task from all stored dates
+      Object.keys(completion).forEach(date => {
+        delete completion[date][task];
+      });
+
+      save();
+      render();
+    });
+
+    if (checkbox.checked) li.classList.add("completed");
+
+    li.appendChild(checkbox);
+    li.appendChild(span);
+    li.appendChild(deleteBtn);
+    taskList.appendChild(li);
+  });
+}
+
+    taskForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const value = taskInput.value.trim();
+      if (!dailyTasks.includes(value)) {
+        dailyTasks.push(value);
+        save();
+        render();
+      }
+      taskInput.value = "";
+    });
+
+    render();
+  </script>
+
+</body>
+</html>
